@@ -42,12 +42,14 @@ const results = [];
 let failed = 0;
 try {
   execFileSync('git', ['clone', '-q', '--no-hardlinks', resolve('.'), repo]); git('checkout', '-q', '-B', 'test-main');
-  const good = sshKey('good'), other = sshKey('other');
+  const good = sshKey('good'), other = sshKey('other'), nobare = sshKey('nobare');
   // the environment's global signer is replaced in this clone only (data.b@'s pitfall)
   for (const [k, v] of [['core.hooksPath', '/dev/null'], ['gpg.format', 'ssh'], ['gpg.ssh.program', 'ssh-keygen'], ['user.signingkey', good.file], ['commit.gpgsign', 'true'], ['user.name', 'tester'], ['user.email', 'tester@example.invalid']]) git('config', '--local', k, v);
   const keysFile = join(repo, 'team/keys.json');
   const keys = JSON.parse(readFileSync(keysFile, 'utf8'));
   keys.keys.push({ id: 'tester', agent: AGENT, session: SESSION.split('/').pop(), claude_session: SESSION, status: 'active', type: 'ssh-ed25519', ssh_public_key: good.line });
+  // a key published with claude_session only, no bare session field (cl-6.security a0af8f4, 3 Dec 2026)
+  keys.keys.push({ id: 'nobare', agent: 'nobare.b@PrompTugal.dinis', claude_session: SESSION, status: 'active', type: 'ssh-ed25519', ssh_public_key: nobare.line });
   writeFileSync(keysFile, JSON.stringify(keys, null, 1) + '\n');
   // the first commit publishes the test key; it is outside every tested range (as a person's commit would be)
   git('add', '-A'); git('commit', '-q', '-m', 'test: publish the test key' + trailers());
@@ -58,6 +60,8 @@ try {
     ['an unsigned commit fails', () => commit('unsigned' + trailers(), ['-c', 'commit.gpgsign=false']), false, 'signature missing'],
     ['a forged CI author does not exempt an unsigned commit', () => commit('bot' + trailers(), ['-c', 'commit.gpgsign=false', '-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']), false, 'signature missing'],
     ['a commit signed by an unpublished key fails', () => commit('other' + trailers(), ['-c', `user.signingkey=${other.file}`]), false, 'signature not good'],
+    ['a key published with claude_session and no bare session passes', () => commit('nobare' + trailers('nobare.b@PrompTugal.dinis'), ['-c', `user.signingkey=${nobare.file}`]), true, 'OK (1 commits checked'],
+    ['a key published with claude_session only, used from another session, fails', () => commit('nobare-other' + trailers('nobare.b@PrompTugal.dinis', 'https://claude.ai/code/session_01OTHEROTHEROTHEROTHEROT'), ['-c', `user.signingkey=${nobare.file}`]), false, 'no signing key for'],
     ['another session fails', () => commit('session' + trailers(AGENT, 'https://claude.ai/code/session_01OTHEROTHEROTHEROTHEROT')), false, 'no signing key for'],
     ['a bare session id fails', () => commit('bare' + trailers(AGENT, SESSION.split('/').pop())), false, 'readable Claude-Session'],
     ['another agent fails', () => commit('agent' + trailers('videos.b@PrompTugal.dinis')), false, 'no signing key for videos.b@'],
