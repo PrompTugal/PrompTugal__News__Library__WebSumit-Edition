@@ -9,7 +9,7 @@
 // review): a new or rotated key is added by a commit signed with a key already listed, or a person adds it; the
 // commits in BOOTSTRAP (each with Dinis's word or a person's hand) are read from their own tree. Only active keys count. Commits that are
 // ancestors of BEFORE_THE_CHECK (dev's head when this check was added) are skipped: history is never rewritten; every
-// other commit is checked, including ones on branches merged in. Merge commits fail (release.sh keeps dev linear).
+// other commit is checked, including ones on branches merged in. Merge commits are checked like any other commit, against their first parent's keys.
 // CI commits nothing in this repository (pages.yml only pushes tags), so no commit is exempt. Only git is run.
 // AppSec post-review, 19 Nov 2026: LIB-2026-028 to 037.
 // The gates run this file from the last release's copy, never from the pushed tree (control 7; release.sh, pages.yml).
@@ -43,13 +43,14 @@ if (!sha(BEFORE_THE_CHECK)) { console.error('check-signatures: BEFORE_THE_CHECK 
 const zero = /^0+$/;
 const before = beforeArg && !zero.test(beforeArg) ? sha(beforeArg) : null;
 const range = [...(before ? [`${before}..${after}`] : [after]), `^${BEFORE_THE_CHECK}`];
-const merges = lines(git('rev-list', '--merges', ...range));
-const added = lines(git('rev-list', '--no-merges', ...range));
+// every commit in the range, merges included: a merge is checked like any other commit, against the keys in its FIRST parent's
+// team/keys.json (c^ is the first parent), and every commit it brings in is in the range too (cl-6.security ruling, 27 Nov 2026,
+// for the dev-gate flow: no force, a signed merge of origin/dev into the work branch).
+const added = lines(git('rev-list', ...range));
 
 const dir = mkdtempSync(join(tmpdir(), 'check-signatures-'));
 const problems = [];
 let checked = 0;
-for (const m of merges) problems.push(`${m.slice(0, 7)}: a merge commit (dev is kept linear: rebase instead)`);
 try {
   for (const c of added) {
     const short = c.slice(0, 7);

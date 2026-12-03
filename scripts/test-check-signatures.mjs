@@ -54,7 +54,8 @@ try {
   // the first commit publishes the test key; it is outside every tested range (as a person's commit would be)
   git('add', '-A'); git('commit', '-q', '-m', 'test: publish the test key' + trailers());
   const base = git('rev-parse', 'HEAD');
-  const commit = (msg, opts = []) => { writeFileSync(join(repo, 'test.txt'), randomBytes(8).toString('hex')); git('add', '-A'); git(...opts, 'commit', '-q', '-m', msg); };
+  const commitIn = (file, msg, opts = []) => { writeFileSync(join(repo, file), randomBytes(8).toString('hex')); git('add', '-A'); git(...opts, 'commit', '-q', '-m', msg); };
+  const commit = (msg, opts = []) => commitIn('test.txt', msg, opts);
   const cases = [
     ['a good commit passes', () => commit('good' + trailers()), true, 'OK (1 commits checked'],
     ['an unsigned commit fails', () => commit('unsigned' + trailers(), ['-c', 'commit.gpgsign=false']), false, 'signature missing'],
@@ -71,10 +72,22 @@ try {
       k.keys.push({ id: 'self', agent: 'self.b@PrompTugal.dinis', session: SESSION.split('/').pop(), claude_session: SESSION, status: 'active', type: 'ssh-ed25519', ssh_public_key: other.line });
       writeFileSync(keysFile, JSON.stringify(k, null, 1) + '\n'); commit('self' + trailers('self.b@PrompTugal.dinis'), ['-c', `user.signingkey=${other.file}`]);
     }, false, "in its parent's team/keys.json"],
-    ['a merge commit fails', () => {
-      git('checkout', '-q', '-b', 'side'); commit('side' + trailers()); git('checkout', '-q', '-');
+    // dev-gate flow (cl-6.security ruling, 27 Nov 2026): a merge is checked like any other commit
+    ['a signed merge passes', () => {
+      git('checkout', '-q', '-b', 'side'); commitIn('side.txt', 'side' + trailers()); git('checkout', '-q', '-');
+      commit('main-side' + trailers());
       git('merge', '-q', '--no-ff', '-m', 'merge' + trailers(), 'side');
-    }, false, 'a merge commit'],
+    }, true, 'OK (3 commits checked'],
+    ['an unsigned merge fails', () => {
+      git('checkout', '-q', '-b', 'side'); commitIn('side.txt', 'side' + trailers()); git('checkout', '-q', '-');
+      commit('main-side' + trailers());
+      git('-c', 'commit.gpgsign=false', 'merge', '-q', '--no-ff', '-m', 'merge' + trailers(), 'side');
+    }, false, 'signature missing'],
+    ['a signed merge that brings in an unsigned commit fails', () => {
+      git('checkout', '-q', '-b', 'side'); commitIn('side.txt', 'side' + trailers(), ['-c', 'commit.gpgsign=false']); git('checkout', '-q', '-');
+      commit('main-side' + trailers());
+      git('merge', '-q', '--no-ff', '-m', 'merge' + trailers(), 'side');
+    }, false, 'signature missing'],
     // security@'s fourth ruling: an unsigned commit from a dropped run (between the anchor and BEFORE) still fails
     ['an unsigned commit from a dropped run fails', () => { commit('dropped' + trailers(), ['-c', 'commit.gpgsign=false']); commit('later' + trailers()); }, false, 'signature missing'],
     // control 6 (conductor.b@, 19 Nov 2026 14:01 UTC, from videos.b@'s pre-review): an orphan would trust its own keys
