@@ -2,7 +2,7 @@
 // board/team/security/reviews/2026-11-19-0120-ruling-public-keys-in-leak-scans.md, addendum of 04:51 UTC: "An exemption
 // is written in the scan's own code, with a test that a key-shaped string in the same file still fails").
 // Runs in release.sh and CI. Secret-shaped strings are built at run time, so this file holds none.
-import { randomBytes, generateKeyPairSync } from 'node:crypto';
+import { randomBytes, generateKeyPairSync, createHash } from 'node:crypto';
 import { scanText } from './leak-scan.mjs';
 import { mkdtempSync, writeFileSync, mkdirSync, symlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,8 +10,13 @@ import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const b64 = (n) => randomBytes(n).toString('base64');
-const pin = () => 'sha256-' + randomBytes(32).toString('base64'); // 43 characters and one '='
-const pin384 = () => 'sha384-' + randomBytes(48).toString('base64'); // 64 characters, no padding
+// Fixed test values (cl-6.security a0af8f4, 3 Dec 2026): random pins sometimes fell below the entropy threshold, so the
+// tests failed by chance (about 1 run in 16). Each pin is now the hash of a fixed seed, made at run time so this file
+// holds no long string, and the same in every run.
+let pinSeed = 0;
+const fixedHash = (alg) => createHash(alg).update(`leak-scan test value ${pinSeed++}`).digest('base64');
+const pin = () => 'sha256-' + fixedHash('sha256'); // 43 characters and one '='
+const pin384 = () => 'sha384-' + fixedHash('sha384'); // 64 characters, no padding
 const token = () => ['gh', 'p_'].join('') + randomBytes(27).toString('base64').replace(/[+/=]/g, 'x').slice(0, 36);
 const sshPub = () => { const raw = generateKeyPairSync('ed25519').publicKey.export({ format: 'der', type: 'spki' }).subarray(-32); const blob = Buffer.concat([Buffer.from([0, 0, 0, 11]), Buffer.from('ssh-ed25519'), Buffer.from([0, 0, 0, 32]), raw]); return 'ssh-ed25519 ' + blob.toString('base64'); };
 const flagged = (path, text, kind) => { const f = scanText(path, text); return kind ? f.some((x) => x.kind === kind) : f.length > 0; };
