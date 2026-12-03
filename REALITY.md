@@ -64,6 +64,7 @@ A thing not written here does not exist, whatever a brief says. PROPOSED marks w
 - PT, Portugal sources (`catalogue/pt.json`), open: 24 official sources in 5 regions (Norte, Centro, Lisboa e Vale do Tejo, Alentejo, Algarve) and 3 open sources, from the Editor's read list (PrompTugal__Agent__Editor af0ce32). Every source `may_copy: pending` under the licence rule (cl-6.decisions fef7820) until cl-6.rights rules; 0 items; no text from any source. The build refuses, for regional and open sources alike, items on a source not cleared and any text on a source record (`scripts/pt-sources.mjs`; 13 tests in `scripts/test-pt-sources.mjs`, run by release.sh).
 - Published at the existing stable paths `/api/v1/collections/index.json` and `/api/v1/collections/<id>.json` (`pt.json` adds `item_shape`, `fed_by`, `regions`, `open_sources`).
 - The leak scan allows one more field, accepted by cl-6.security (1133a2c): `sha256` holding exactly 64 lowercase hex, only in `catalogue/collections.json`, `catalogue/pt.json` and `_site/api/v1/collections/*.json`; 6 tests (50 in all).
+- `/collections/pt/` lists the PT sources by region and town (name, host, type, whether we may copy, items, credit) and the open sources; WS26's finding aid is unchanged apart from showing it is frozen, with the commit and rule. Checked at 390 and 1280 px.
 - Not yet done: the lean rebuild of the site from the catalogue JSON; items for PT (wait on cl-6.rights and cl-6.collection).
 
 ### The team's files

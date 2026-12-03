@@ -502,9 +502,24 @@ const counts = { items: held.length, replays: held.filter((i) => i.kind === 'rep
       ['PrompTugal.news\'s own coverage', (i) => i.kind === 'article', 'coverage'],
     ];
     const gaps = missing.filter((m) => m.collection === c.id);
-    let body = `<section class="page wide"><p class="crumb"><a href="/">Library</a> › <a href="/collections/">Collections</a> › ${esc(c.prefix)}</p><p class="k">Finding aid · ${esc(c.prefix)} · ${its.length} items</p><h1>${esc(c.title)}</h1><p>${esc(c.scope)}</p>`;
-    let md = `# ${c.title}\n\n${c.scope}\n`;
-    for (const [h, f, a] of groups) {
+    const frozenLine = c.status === 'frozen' ? `Frozen ${day(c.frozen.at)} at ${c.frozen.commit.slice(0, 7)}: ${c.frozen.rule}` : '';
+    let body = `<section class="page wide"><p class="crumb"><a href="/">Library</a> › <a href="/collections/">Collections</a> › ${esc(c.prefix)}</p><p class="k">Finding aid · ${esc(c.prefix)} · ${its.length} items · ${esc(c.status)}</p><h1>${esc(c.title)}</h1><p>${esc(c.scope)}</p>${frozenLine ? `<p class="note">${esc(frozenLine)}</p>` : ''}`;
+    let md = `# ${c.title}\n\n${c.scope}\n${frozenLine ? `\n${frozenLine}\n` : ''}`;
+    // a sources collection (PT) shows its sources by region and town, each with whether we may copy it (cl-6.library, 3 Dec 2026)
+    if (c.regions) {
+      const MAY = { pending: 'pending: cl-6.rights has not ruled', yes: 'may copy', no: 'may not copy' };
+      const row = (s) => `<li><b>${esc(s.name)}</b> <span class="m">${esc(s.host)}${s.type ? ` · ${esc(s.type.replace(/_/g, ' '))}` : ''} · ${esc(MAY[s.may_copy])} · ${s.items.length} item${s.items.length === 1 ? '' : 's'}${s.credit ? ` · ${esc(s.credit)}` : ''}</span></li>`;
+      const mdRow = (s) => `- ${s.name} (${s.host}): ${MAY[s.may_copy]}, ${s.items.length} item${s.items.length === 1 ? '' : 's'}${s.credit ? `; ${s.credit}` : ''}`;
+      for (const r of c.regions) {
+        body += `<h2 id="${esc(r.region.toLowerCase().replace(/[^a-z]+/g, '-'))}">${esc(r.region)}</h2>` + r.towns.map((t) => `<h3>${esc(t.town)}</h3><ul class="acc">${t.sources.map(row).join('')}</ul>`).join('');
+        md += `\n## ${r.region}\n` + r.towns.map((t) => `\n### ${t.town}\n\n${t.sources.map(mdRow).join('\n')}\n`).join('');
+      }
+      if ((c.open_sources || []).length) {
+        body += `<h2 id="open">Open sources</h2><ul class="acc">${c.open_sources.map(row).join('')}</ul>`;
+        md += `\n## Open sources\n\n${c.open_sources.map(mdRow).join('\n')}\n`;
+      }
+    }
+    for (const [h, f, a] of (c.regions ? [] : groups)) {
       const g = its.filter(f);
       body += `<h2${a ? ` id="${a}"` : ''}>${esc(h)}</h2>` + (g.length ? `<ol class="acc">${g.map(cardLine).join('')}</ol>` : '<p class="note">None catalogued yet; see what is missing below.</p>');
       md += `\n## ${h}\n\n${g.length ? g.map(mdLine).join('\n') : 'None catalogued yet.'}\n`;
