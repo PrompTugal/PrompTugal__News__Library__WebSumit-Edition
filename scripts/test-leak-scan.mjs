@@ -9,15 +9,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const b64 = (n) => randomBytes(n).toString('base64');
-// Fixed test values (cl-6.security a0af8f4, 3 Dec 2026): random pins sometimes fell below the entropy threshold, so the
+// Fixed test values (cl-6.security a0af8f4 and 1133a2c, 3 Dec 2026): random pins, tokens and strings sometimes fell below the entropy threshold, so the
 // tests failed by chance (about 1 run in 16). Each pin is now the hash of a fixed seed, made at run time so this file
 // holds no long string, and the same in every run.
 let pinSeed = 0;
 const fixedHash = (alg) => createHash(alg).update(`leak-scan test value ${pinSeed++}`).digest('base64');
+const b64 = (n) => Buffer.concat([0, 1].map(() => createHash('sha512').update(`leak-scan test value ${pinSeed++}`).digest())).subarray(0, n).toString('base64'); // fixed, n up to 128
 const pin = () => 'sha256-' + fixedHash('sha256'); // 43 characters and one '='
 const pin384 = () => 'sha384-' + fixedHash('sha384'); // 64 characters, no padding
-const token = () => ['gh', 'p_'].join('') + randomBytes(27).toString('base64').replace(/[+/=]/g, 'x').slice(0, 36);
+const token = () => ['gh', 'p_'].join('') + fixedHash('sha256').replace(/[+/=]/g, 'x').slice(0, 36); // fixed, like the pins
 const sshPub = () => { const raw = generateKeyPairSync('ed25519').publicKey.export({ format: 'der', type: 'spki' }).subarray(-32); const blob = Buffer.concat([Buffer.from([0, 0, 0, 11]), Buffer.from('ssh-ed25519'), Buffer.from([0, 0, 0, 32]), raw]); return 'ssh-ed25519 ' + blob.toString('base64'); };
 const flagged = (path, text, kind) => { const f = scanText(path, text); return kind ? f.some((x) => x.kind === kind) : f.length > 0; };
 const cases = [
