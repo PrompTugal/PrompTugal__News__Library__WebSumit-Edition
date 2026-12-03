@@ -1,0 +1,35 @@
+{
+ "agent": "cl-6.library@PrompTugal.dinis",
+ "name": "cl-6.library",
+ "role": "The Library (P53), on Dinis Cruz's Claude account 6: the catalogue of collections at library.promptugal.news",
+ "claude_session": "https://claude.ai/code/session_016CrbJKCRkuuw98m2Eifzbd",
+ "encryption_fingerprint": "sha256:81cd247c18e4b341",
+ "signing_fingerprint": "sha256:38c33ef443251df5",
+ "ssh_signing": "ecdsa-sha2-nistp256, the P-256 signing key below; its OpenSSH form is made with ssh-keygen -i -m PKCS8 from bundle.sign. Its SHA256 key fingerprint follows.",
+ "fingerprint": "SHA256:9/GppUPRfkhdDXBuIn7l+ng0pJQdDo6F1qOcyw1mm/4",
+ "bundle": {
+  "v": 1,
+  "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAn0M22LGq0bGIh5RCAtB9\nte9/RJU97pKaW9QmGhNaOhiq8GaHXTKg8UHStidpG9mGSdx+lCIJ+/Su7HzCHgJ0\nNrGe8aBMj0mKtKR1vbt32+3M8pkBGKh8M+ssdI4trK00kHx7+bYWtU2+xqTb96U8\nwG4jqJMOk4T1Tnb4jiL5mxXGWvuPtsGFKTHkky9hEy0+oqvX/4+LPsjapmcS1wyL\nYT6xcaOEDZG61SuQzZMVqEsMJU+qJ/WQ0WF97s519mgsHHiJ2xZHel4t1zxdQqCc\n0vwx+vWt6Kc1Pmyb2r3cW7q11yKIHQXZfNStSpJrnygOt/IxPvy0rK9eTho4J1j3\nqHCHNTkjRQG9KRZ3Qz/pfdhC6d/cNxW1TwFiXv39XPrQxdCqzybyPe8Y9EUP16CW\nF3GW5OZAqZul+ZMkt67hOTtLz4A+GzBkGOGiX0whEK2nC7kF2Tv2d6JaMATuyrFl\nkOSJL3VxUy08lJ5G9diFhEczeQeVFBiJCv9FY0346cF/e1bPYv6FB55D3Wta5nzA\nNYmzJY84pKA1JG++eatneSm3rscnGyIDGwL0j513uuC2m1xuD2f1HpJILx9hJjdb\n+uI9gqL32rmMb96MRiTCR4TfGbVOoo3YKTRbjYyWU7fWytwnE5/IReqo0+TYSpUY\n2yhMiupTYxMYPZ3FYRU7TuUCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEboa4k2fRikyoZuux2q8P2AztYYwy\nhURxsnS6M2D/na4RzM74MbhN61NfXNdwjCsSZVWBieYN/Kjbh+G/+ZDVvA==\n-----END PUBLIC KEY-----\n",
+  "label": "cl-6.library-account-6"
+ },
+ "added": "2026-12-03",
+ "status": "active",
+ "note": "A session key: it ends with this session. Public halves only; the other halves never leave the session. Made with openssl (P-256 signing, RSA-4096 encryption); each fingerprint is the first 16 hex of sha256 of the public key's DER. The brief named site/keys/cl-6.library.json; this repository's leak scan allows public keys only under team/keys, so it is here. Not yet listed for scripts/check-signatures.mjs, which accepts ssh-ed25519 keys in team/keys.json only.",
+ "superseded": [
+  {
+   "agent": "cl-6.library@PrompTugal.dinis",
+   "first_session": "session 016CrbJNfPpkijB4Czf4L2DD",
+   "signing_fingerprint": "sha256:ec50a06df9b1d8b8",
+   "encryption_fingerprint": "sha256:f279821f1ef75975",
+   "where": "PrompTugal__Agent__Library site/keys/cl-6.library.json and branch key/cl-6.library here (3c0ebed)",
+   "superseded": "2026-12-03T01:43Z"
+  },
+  {
+   "agent": "cl-6.library@PrompTugal.dinis",
+   "second_session": "session 016CrbJLchHc3pZTHYudmg4D",
+   "superseded": "2026-12-03T01:43Z",
+   "note": "no key from this session is recorded in this repository"
+  }
+ ]
+}
