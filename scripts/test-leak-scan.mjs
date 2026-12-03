@@ -19,6 +19,8 @@ const pin = () => 'sha256-' + fixedHash('sha256'); // 43 characters and one '='
 const pin384 = () => 'sha384-' + fixedHash('sha384'); // 64 characters, no padding
 const token = () => ['gh', 'p_'].join('') + fixedHash('sha256').replace(/[+/=]/g, 'x').slice(0, 36); // fixed, like the pins
 const sshPub = () => { const raw = generateKeyPairSync('ed25519').publicKey.export({ format: 'der', type: 'spki' }).subarray(-32); const blob = Buffer.concat([Buffer.from([0, 0, 0, 11]), Buffer.from('ssh-ed25519'), Buffer.from([0, 0, 0, 32]), raw]); return 'ssh-ed25519 ' + blob.toString('base64'); };
+const hex256 = () => createHash('sha256').update(`leak-scan test value ${pinSeed++}`).digest('hex'); // fixed, like the pins
+const hex320 = () => hex256() + hex256().slice(0, 16); // 80 hex
 const flagged = (path, text, kind) => { const f = scanText(path, text); return kind ? f.some((x) => x.kind === kind) : f.length > 0; };
 const cases = [
   ['a pin at bar.integrity in the registry copy passes', 'catalogue/sites-registry.json', `{\n "bar": {\n  "integrity": {\n   "js": "${pin()}",\n   "css": "${pin()}"\n  }\n }\n}`, false],
@@ -40,6 +42,12 @@ const cases = [
   ['a published ssh key in team/keys.json passes', 'team/keys.json', `{\n "ssh_public_key": "${sshPub()}"\n}`, false],
   ['an ssh key with a comment still has its comment scanned', 'team/keys.json', `{\n "ssh_public_key": "${sshPub()} ${token()}"\n}`, true],
   ['a token in team/keys.json fails', 'team/keys.json', `{\n "note": "${token()}"\n}`, true],
+  ['a sha256 under "sha256" in the PT collection passes', 'catalogue/pt.json', `{\n "sha256": "${hex256()}",\n "x": 1\n}`, false],
+  ['a sha256 under "sha256" in a published collection passes', '_site/api/v1/collections/pt.json', `{\n "sha256": "${hex256()}"\n}`, false],
+  ['a sha256 under another key in the PT collection fails', 'catalogue/pt.json', `{\n "note": "${hex256()}"\n}`, true],
+  ['a sha256 under "sha256" in another file fails', 'catalogue/ws26.json', `{\n "sha256": "${hex256()}"\n}`, true],
+  ['a longer hex under "sha256" fails', 'catalogue/pt.json', `{\n "sha256": "${hex320()}"\n}`, true],
+  ['a token after a sha256 on the same line fails', 'catalogue/pt.json', `{\n "sha256": "${hex256()}", "x": "${token()}"\n}`, true],
   ['an ssh key outside team/keys.json fails, by the ssh rule itself', 'catalogue/ws26.json', `{\n "ssh_public_key": "${sshPub()}"\n}`, true, 'ssh public key outside its published field'],
   ['an ssh key in team/keys.json outside its field fails, by the ssh rule itself', 'team/keys.json', `{\n "note": "${sshPub()}"\n}`, true, 'ssh public key outside its published field'],
 ];

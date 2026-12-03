@@ -109,6 +109,10 @@ export function scanText(path, text) {
       .replace(/"claude_session": "https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]{24}"/g, (b) => b.replace(/[^\n]/g, ' '))
       .replace(/"fingerprint": "SHA256:[A-Za-z0-9+\/]{43}"/g, (b) => b.replace(/[^\n]/g, ' '));
   }
+  // Content hashes in the catalogue's collection files and their published JSON (cl-6.library, 3 Dec 2026; cl-6.security's
+  // preliminary yes, 01:48Z): every Library item records the sha256 of what was read, and a frozen collection the sha256 of
+  // its file. Only the field named "sha256", only its whole value, exactly 64 lowercase hex; everything else is still scanned.
+  if (/^(?:catalogue\/(?:collections|pt)\.json|_site\/api\/v1\/collections\/[a-z0-9]{2,12}\.json|_site\/api\/v1\/collections\/index\.json)$/.test(path)) body = body.replace(/"sha256": "[0-9a-f]{64}"(?=[,\n}])/g, (b) => b.replace(/[^\n]/g, ' '));
   // The sites bar's SRI pins (public sha256 hashes of public files), in the registry copy only, by field and exact pattern
   // (security@, 19 Nov about 01:30 UTC: the registry pins each file as sha256-<base64>).
   // Only inside an "integrity" object (its parent key checked, not only its depth), each value the whole pin (LIB-2026-056).

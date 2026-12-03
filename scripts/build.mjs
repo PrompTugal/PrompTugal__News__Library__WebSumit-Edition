@@ -7,6 +7,7 @@
 import { cpSync, rmSync, readdirSync, readFileSync, writeFileSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, sep } from 'node:path';
 import { createHash } from 'node:crypto';
+import { checkSources } from './pt-sources.mjs';
 import { checkLine, checkSeries, track as predTrack, realTime as realTimeF } from './pred-form.mjs';
 import { render as renderBar } from '../src/assets/sites-bar/1.2.1/sites-bar-render.mjs';
 
@@ -113,9 +114,16 @@ const predictions = [];
 const seen = new Set();
 for (const c of collections) {
   if (!/^[a-z0-9]{2,12}$/.test(c.id)) fail(`collection ${c.id}: bad id`);
+  // a frozen collection is kept unchanged: its file must hash to the sha256 recorded when it was frozen (cl-6.library, 3 Dec 2026)
+  if (c.status === 'frozen' && createHash('sha256').update(readFileSync(c.file)).digest('hex') !== (c.frozen || {}).sha256) fail(`collection ${c.id}: frozen, but ${c.file} differs from its recorded sha256`);
+  if (!['open', 'frozen'].includes(c.status)) fail(`collection ${c.id}: status must be open or frozen`);
   const data = readJSON(c.file);
   c.history = data.history || [];
   c.rule = data.rule;
+  // a sources collection (PT) lists its sources by region; each source's may_copy is pending, yes or no
+  c.regions = data.regions; c.open_sources = data.open_sources; c.item_shape = data.item_shape; c.fed_by = data.fed_by;
+  // regional and open sources get the same checks (cl-6.security 1133a2c, c71ae58): scripts/pt-sources.mjs
+  for (const p of checkSources(c.id, data, checkText)) fail(p);
   for (const m of data.missing || []) { checkText(`${c.id} missing`, m.what, 200); checkText(`${c.id} missing note`, m.note, 500); missing.push({ collection: c.id, ...m }); }
   for (const it of data.items) {
     const w = `item ${it.id}`;
@@ -300,9 +308,9 @@ json('api/v1/items/index.json', {
   count: items.length,
   items: items.map((it) => ({ id: it.id, call_number: it.call_number, title: it.title, kind: it.kind, publisher: it.publisher, published: it.published, collection: it.collection, url: it.url, licence: it.licence.url, tags: it.tags || [], about: it.about || [], status: it.status || 'held', page: `/item/${it.id}/`, api: `/api/v1/items/${it.id}.json` })),
 });
-const collectionJSON = (c) => ({ id: c.id, prefix: c.prefix, title: c.title, scope: c.scope, about: c.about, opened: c.opened, keeper: c.keeper, count: byCollection(c.id).length, rule: c.rule, page: `/collections/${c.id}/`, api: `/api/v1/collections/${c.id}.json` });
+const collectionJSON = (c) => ({ id: c.id, prefix: c.prefix, title: c.title, scope: c.scope, about: c.about, opened: c.opened, keeper: c.keeper, status: c.status, frozen: c.frozen, count: byCollection(c.id).length, rule: c.rule, page: `/collections/${c.id}/`, api: `/api/v1/collections/${c.id}.json` });
 json('api/v1/collections/index.json', { about: 'The collections (shelves) of the library.', collections: collections.map(collectionJSON) });
-for (const c of collections) json(`api/v1/collections/${c.id}.json`, { collection: collectionJSON(c), items: byCollection(c.id).map((i) => ({ id: i.id, call_number: i.call_number, title: i.title, kind: i.kind, api: `/api/v1/items/${i.id}.json` })), missing: missing.filter((m) => m.collection === c.id), history: c.history });
+for (const c of collections) json(`api/v1/collections/${c.id}.json`, { collection: collectionJSON(c), items: byCollection(c.id).map((i) => ({ id: i.id, call_number: i.call_number, title: i.title, kind: i.kind, api: `/api/v1/items/${i.id}.json` })), missing: missing.filter((m) => m.collection === c.id), ...(c.regions ? { item_shape: c.item_shape, fed_by: c.fed_by, regions: c.regions, open_sources: c.open_sources } : {}), history: c.history });
 json('api/v1/graph/index.json', { about: 'The library as a graph: every node, and every typed edge stored once under its verb. Read an edge backwards with the inverses table (an inverse is never stored). Aligned with PrompTugal.news\'s ontology (data/ontology.json) on 18 November 2026. Nodes with match "local" are the library\'s own ids; wikidata ids are proposed, unverified, read by ontologist@.', changed: '2026-11-18: edges stored once (they were stored both ways) and keyed verb (was type); days typed day; inverse of made_by is made; part_of\'s inverse is includes. See /api/.', inverses: INVERSE, counts: { nodes: nodeList.length, edges: edges.length }, nodes: nodeList, edges });
 const index = { place: {}, topic: {}, organisation: {}, event: {}, day: {}, person: {}, agent: {}, date: {}, kind: {}, call_number: {} };
 for (const it of items) {
